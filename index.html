@@ -46,12 +46,25 @@ svg{display:block}
 .main{min-width:0}
 .stage{position:relative;isolation:isolate;min-width:0;background:radial-gradient(ellipse at 50% 48%,#fffdf4 0%,#f6f1e6 61%)}
 .visual{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;height:100svh;overflow:hidden}
-.sweep-field{position:fixed;inset:0;z-index:1;display:grid;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;background:#c9d8c8}
-.sweep-tile{display:grid;place-items:center;position:relative;min-width:0;min-height:0;margin:3px;border:1px solid #65765c4d;border-bottom:4px solid var(--support);border-radius:11px;background:var(--cap);box-shadow:inset 0 1px 2px #fff8,inset 0 -3px 0 #31443322;transition:transform .11s,box-shadow .13s,border-color .12s}
-.sweep-face{display:grid;place-items:center;width:74%;height:74%;overflow:hidden;font-size:clamp(10px,3vw,20px);font-weight:800}
+.sweep-field{position:fixed;inset:0;z-index:1;display:grid;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;background:radial-gradient(ellipse at 42% 28%,#e5eee1,#c9d8c8)}
+.sweep-tile{display:grid;min-width:0;min-height:0;overflow:hidden}
+.sweep-object{display:block;position:relative;width:100%;height:100%;pointer-events:none;background:var(--support);box-shadow:inset 0 0 0 1px #273c332b}
+.sweep-object::before{content:"";position:absolute;inset:0;border:1px solid #65765c66;border-radius:10%;background:linear-gradient(145deg,#fffffff0 0%,#fffc 19%,#ffffff05 40%,#263e4455 100%),var(--support);box-shadow:inset 0 -3px 0 #52665d52,0 2px 4px #32463b52;transition:box-shadow .16s}
+.sweep-body{position:absolute;inset:4%;border:1px solid #45574d44;border-radius:19%;background:linear-gradient(134deg,#fffc,#ffffff18 36%,#14251d66 100%),var(--cap);box-shadow:0 2px 2px #2e483e52;transition:transform .12s ease-out}
+.sweep-body::before{content:"";position:absolute;inset:13%;border-radius:20%;background:linear-gradient(145deg,#fff5,#ffffff00 36%,#394a2b20),var(--cap);box-shadow:inset 0 1px 1px #fffc,inset 0 -1px 1px #2a39353d}
+.sweep-clear .sweep-body{opacity:.67}
+.sweep-face{position:absolute;display:grid;place-items:center;left:50%;top:50%;width:46%;height:46%;transform:translate(-50%,-50%);overflow:hidden;font-size:clamp(8px,calc(var(--key-edge)*.22),18px);font-weight:800;transition:top .12s,left .12s}
 .sweep-face img{max-width:100%;max-height:100%;object-fit:contain;mask-image:radial-gradient(ellipse closest-side,#000 62%,transparent 103%)}
-.sweep-tile.sweep-clear{background-image:linear-gradient(140deg,#fff8,#fff2)}
-.sweep-tile.sweep-hit{transform:translateY(2px) scale(.92);border-color:var(--led);box-shadow:0 0 0 2px var(--led),0 0 15px var(--led),inset 0 0 8px #ffffff90;z-index:1;transition:none}
+.sweep-hit .sweep-object::before{box-shadow:inset 0 0 0 2px var(--led),0 0 10px var(--led);transition:none}
+.sweep-hit .sweep-body{transform:scale(.96);transition:none}
+
+.sweep-rendered .sweep-body{display:none}
+.sweep-rendered::before,.sweep-rendered::after{content:"";position:absolute;inset:0;z-index:0;border:0;border-radius:0;box-shadow:none;background:var(--key-rest) center/125% 125% no-repeat;filter:drop-shadow(1px 2px 2px #34463552);transition:none}
+.sweep-rendered::after{background-image:var(--key-press);opacity:0}
+.sweep-hit .sweep-rendered::before{opacity:0;box-shadow:none}
+.sweep-hit .sweep-rendered::after{opacity:1}
+.sweep-rendered .sweep-face{z-index:1;width:52%;height:52%}
+
 #gameShell[data-sweep="true"] .visual{visibility:hidden}
 #gameShell[data-sweep="true"] .play-actions{pointer-events:none}
 #gameShell[data-sweep="true"] .battery-panel{visibility:hidden}
@@ -136,6 +149,9 @@ small{color:var(--muted);font-size:11px}
 .modal h3{font-size:19px;line-height:1.55;margin:10px 0 14px;word-break:keep-all;overflow-wrap:anywhere}
 .modal p{font-size:13px;color:var(--muted);margin:0 0 10px}
 .answers,.menu-list{display:grid;gap:8px}
+#quizOverlay[data-locked="true"]{touch-action:none;overflow:hidden;overscroll-behavior:none}
+#quizOverlay[data-locked="true"] .modal{pointer-events:none;overflow:hidden}
+#quizLockHint{margin-top:8px}
 .modal .quiz-reveal{padding:12px 14px;background:#eff6e9;border:1px solid #d8e5d3;border-radius:12px;font-size:16px;color:var(--ink)}
 .quiz-reveal span{font-size:12px;color:var(--muted);margin-right:6px}
 .modal .full{width:100%;margin-top:8px}
@@ -237,6 +253,7 @@ small{color:var(--muted);font-size:11px}
 <h2 id="quizTitle">배터리 충전</h2>
 <h3 id="question"></h3>
 <p class="quiz-reveal"><span>정답</span> <strong id="quizAnswer"></strong></p>
+<p id="quizLockHint" role="status" hidden>3초 후에 버튼을 누를 수 있어요.</p>
 <button id="quizCharge" class="primary full" type="button">깔깔</button>
 <button id="quizClose" class="full" type="button">나중에 충전하기</button>
 </div>
@@ -479,7 +496,9 @@ function torus(rx,ry,tube,tilt=0,turn=0,arc=TAU){
   return data;
 }
 function rotation(){
-  const x=lockRotation()?0:pitch,y=lockRotation()?0:yaw;
+  return viewMatrix(lockRotation()?0:pitch,lockRotation()?0:yaw);
+}
+function viewMatrix(x,y){
   const a=Math.cos(x),b=Math.sin(x),c=Math.cos(y),d=Math.sin(y);
   return new Float32Array([c,0,-d,d*b,a,c*b,d*a,-b,c*a]);
 }
@@ -606,7 +625,7 @@ function makeScene(){
     const p=[[-radius,-radius,0,0], [radius,-radius,1,0], [radius,radius,1,1],[-radius,radius,0,1]];
     return mesh([0,1,2,0,2,3].flatMap(i=>[p[i][0],p[i][1],0,0,0,1,p[i][2],p[i][3]]));
   }
-  const glyph=quad(.355),imageGlyph=quad(.326),halo=quad(.84);
+  const glyph=quad(.355),imageGlyph=quad(.326),halo=quad(.84),sweepHalo=quad(.57);
   const cap=mesh(roundedMesh([
     [1.015,1.015,.113,0],[1.053,1.053,.136,.045],[1.018,1.018,.138,.16],
     [.902,.902,.153,.407],[.848,.848,.151,.452],[.784,.784,.127,.467],
@@ -768,38 +787,93 @@ function makeScene(){
     draw(ring,[x+.782,y+.026,.172],metal,.99);
     draw(ringGate,[x+.762,y+.012,.192],metal,.99);
     for(const [i,k] of model.keys.entries()){
-      const design=caps()[i],led=rgb(design.led),pulse=pulseFor(i,now);
-      const support=design.support?rgb(design.support):clear;
-      const supportKind=design.support?8:3;
-      draw(board,[k.x,k.y,.097],[.44,.52,.48],.45);
-      draw(slider,[k.x,k.y,.147],[.77,.74,.63],.50);
-      draw(stem,[k.x,k.y,.323-pulse.travel*.60],[.87,.84,.73],.48);
-      for(const dx of [-.444,.444])for(const dy of [-.444,.444]){
-        draw(cornerPost,[k.x+dx,k.y+dy,.128],support,.78,.58,pulse.light*.49,led,supportKind);
-      }
-      draw(clearWall,[k.x,k.y,.088],support,.81,.39,pulse.light*.74,led,supportKind);
-      draw(bottomRim,[k.x,k.y,.062],support,.89,.71,pulse.light*.57,led,supportKind);
-      draw(topRim,[k.x,k.y,.382],support,.89,.75,pulse.light,led,supportKind);
+      drawSupport(k,caps()[i],pulseFor(i,now));
     }
     const sorted=model.keys.map((k,i)=>[i,rotate(matrix,k.x,k.y,.75)[2]]).sort((a,b)=>a[1]-b[1]);
-    for(const [i] of sorted){
-      const k=model.keys[i],design=caps()[i],pulse=pulseFor(i,now);
-      const color=rgb(design.color),z=.505-pulse.travel;
-      const kind=design.finish==='clear'?6:4;
-      if(kind===6){
-        draw(capSocket,[k.x,k.y,z+.058],[.66,.71,.69],.24);
-        const socketColor=[.34,.42,.39];
-        draw(socketCrossX,[k.x,k.y,z+.126],socketColor,.25);
-        draw(socketCrossY,[k.x,k.y,z+.126],socketColor,.25);
-      }
-      // Only the support uses the emissive pass. The cap responds to room light.
-      draw(cap,[k.x,k.y,z],color,0,1,0,color,kind);
-      const art=keyImage(design),text=keyText(design);
-      const texture=art?artTexture(art):text?legendTex(text,inkColor(design.color)):null;
-      if(texture)draw(art?imageGlyph:glyph,[k.x,k.y,z+.470],color,0,1,0,color,art?7:1,texture);
-    }
+    for(const [i] of sorted)drawCap(model.keys[i],caps()[i],pulseFor(i,now),true);
   }
-  return {reshape,drawScene};
+  function drawSupport(k,design,pulse){
+    const led=rgb(design.led),support=design.support?rgb(design.support):[.82,.89,.86];
+    const kind=design.support?8:3;
+    draw(board,[k.x,k.y,.097],[.44,.52,.48],.45);
+    draw(slider,[k.x,k.y,.147],[.77,.74,.63],.50);
+    draw(stem,[k.x,k.y,.323-pulse.travel*.60],[.87,.84,.73],.48);
+    for(const dx of [-.444,.444])for(const dy of [-.444,.444]){
+      draw(cornerPost,[k.x+dx,k.y+dy,.128],support,.78,.58,pulse.light*.49,led,kind);
+    }
+    draw(clearWall,[k.x,k.y,.088],support,.81,.39,pulse.light*.74,led,kind);
+    draw(bottomRim,[k.x,k.y,.062],support,.89,.71,pulse.light*.57,led,kind);
+    draw(topRim,[k.x,k.y,.382],support,.89,.75,pulse.light,led,kind);
+  }
+  function drawCap(k,design,pulse,withMark){
+    const color=rgb(design.color),z=.505-pulse.travel;
+    const kind=design.finish==='clear'?6:4;
+    if(kind===6){
+      draw(capSocket,[k.x,k.y,z+.058],[.66,.71,.69],.24);
+      const socketColor=[.34,.42,.39];
+      draw(socketCrossX,[k.x,k.y,z+.126],socketColor,.25);
+      draw(socketCrossY,[k.x,k.y,z+.126],socketColor,.25);
+    }
+    // Only the support uses the emissive pass. The cap responds to room light.
+    draw(cap,[k.x,k.y,z],color,0,1,0,color,kind);
+    if(!withMark)return;
+    const art=keyImage(design),text=keyText(design);
+    const texture=art?artTexture(art):text?legendTex(text,inkColor(design.color)):null;
+    if(texture)draw(art?imageGlyph:glyph,[k.x,k.y,z+.470],color,0,1,0,color,art?7:1,texture);
+  }
+  const sweepSprites=new Map();
+  function drawSweepCap(design,pressed,size){
+    const k={x:0,y:0},pulse={travel:pressed ? .083 : 0,light:pressed?1:0};
+    // Orthographic and perpendicular to the key face; the bevel supplies depth.
+    gl.viewport(0,0,size,size);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix3fv(u.orient,false,viewMatrix(0,0));
+    gl.uniform3fv(u.pivot,[0,0,.555]);
+    gl.uniform2f(u.fit,1.40,1.40);
+    gl.uniform2f(u.viewCenter,0,0);
+    if(pressed){
+      gl.disable(gl.CULL_FACE);gl.depthMask(false);
+      draw(sweepHalo,[0,0,.045],rgb(design.led),0,.62,0,[0,0,0],2);
+      gl.depthMask(true);gl.enable(gl.CULL_FACE);
+    }
+    drawSupport(k,design,pulse);
+    drawCap(k,design,pulse,false);
+  }
+  function sweepSprite(design){
+    if(gl.isContextLost())return null;
+    const tag=[design.color,design.support,design.led,design.finish].join('|');
+    if(sweepSprites.has(tag))return sweepSprites.get(tag);
+    const size=Math.min(canvas.width,canvas.height,126);
+    if(size<32)return null;
+    const stamp=document.createElement('canvas');
+    stamp.width=stamp.height=size;
+    const ctx=stamp.getContext('2d');
+    if(!ctx)return null;
+    const pixels=new Uint8Array(size*size*4);
+    const output=ctx.createImageData(size,size);
+    function capture(pressed){
+      drawSweepCap(design,pressed,size);
+      gl.readPixels(0,0,size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      // Convert WebGL's flipped, premultiplied buffer for a normal transparent PNG.
+      for(let y=0;y<size;y++){
+        for(let x=0;x<size;x++){
+          const from=((size-1-y)*size+x)*4,to=(y*size+x)*4;
+          const alpha=pixels[from+3],unpremultiply=alpha?255/alpha:0;
+          output.data[to]=pixels[from]*unpremultiply;
+          output.data[to+1]=pixels[from+1]*unpremultiply;
+          output.data[to+2]=pixels[from+2]*unpremultiply;
+          output.data[to+3]=alpha;
+        }
+      }
+      ctx.putImageData(output,0,0);
+      return stamp.toDataURL('image/png');
+    }
+    const sprite={up:capture(false),down:capture(true)};
+    if(sweepSprites.size>=36)sweepSprites.delete(sweepSprites.keys().next().value);
+    sweepSprites.set(tag,sprite);
+    return sprite;
+  }
+  return {reshape,drawScene,sweepSprite};
 }
 function pulseFor(index,now){
   const hold=keyHolds.get(index);
@@ -870,7 +944,7 @@ function pick(clientX,clientY){
 // A responsive key field for the ten-second free-play mode.
 const sweepField=$('sweepField');
 const sweepPointers=new Map();
-let sweepCols=0,sweepRows=0;
+let sweepCols=0,sweepRows=0,sweepRenderer=null;
 function clearSweepPointers(){
   const ids=[...sweepPointers.keys()];
   sweepPointers.clear();
@@ -882,10 +956,9 @@ function clearSweepField(){
   clearSweepPointers();
   for(const tile of sweepField.children)clearTimeout(tile.release);
   sweepField.replaceChildren();
-  sweepCols=sweepRows=0;
+  sweepCols=sweepRows=0;sweepRenderer=null;
 }
-function syncSweepField(){
-  const active=view==='play'&&isDopamine();
+function syncSweepField(active=view==='play'&&isDopamine()){
   const shell=$('gameShell');
   shell.dataset.sweep=String(active);
   sweepField.hidden=!active;
@@ -897,30 +970,51 @@ function syncSweepField(){
   if(!rect.width||!rect.height)return;
   const cols=clamp(Math.round(rect.width/74),2,24);
   const rows=clamp(Math.round(rect.height/74),2,24);
-  if(cols===sweepCols&&rows===sweepRows)return;
+  const edge=Math.floor(Math.min(rect.width/cols,rect.height/rows));
+  sweepField.style.setProperty('--key-edge',edge+'px');
+  if(cols===sweepCols&&rows===sweepRows&&sweepRenderer===render3D)return;
   clearSweepField();
-  sweepCols=cols;sweepRows=rows;
+  sweepCols=cols;sweepRows=rows;sweepRenderer=render3D;
   sweepField.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
   sweepField.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
   const keys=caps();
+  const appearance=keys.map(key=>{
+    try{return render3D?.sweepSprite(key)||null;}catch{return null;}
+  });
+  appearance.forEach((sprite,index)=>{
+    if(!sprite)return;
+    sweepField.style.setProperty('--sprite-rest-'+index,'url("'+sprite.up+'")');
+    sweepField.style.setProperty('--sprite-press-'+index,'url("'+sprite.down+'")');
+  });
   for(let i=0;i<cols*rows;i++){
-    const key=keys[i%keys.length],tile=document.createElement('span');
+    const index=i%keys.length,key=keys[index],sprite=appearance[index];
+    const tile=document.createElement('span');
     tile.className='sweep-tile';
     tile.setAttribute('aria-hidden','true');
-    tile.style.setProperty('--cap',key.color);
-    tile.style.setProperty('--led',key.led);
-    tile.style.setProperty('--support',key.support||'#b5c6bd');
-    tile.style.color=inkColor(key.color);
+    const object=document.createElement('span');
+    object.className='sweep-object';
+    object.style.setProperty('--cap',key.color);
+    object.style.setProperty('--led',key.led);
+    object.style.setProperty('--support',key.support||'#b5c6bd');
+    object.style.color=inkColor(key.color);
+    if(sprite){
+      object.classList.add('sweep-rendered');
+      object.style.setProperty('--key-rest','var(--sprite-rest-'+index+')');
+      object.style.setProperty('--key-press','var(--sprite-press-'+index+')');
+    }
+    if(key.finish==='clear')object.classList.add('sweep-clear');
+    const body=document.createElement('span');
+    body.className='sweep-body';
     const face=document.createElement('span');
     face.className='sweep-face';
     setMarkPreview(face,key);
-    tile.append(face);
-    if(key.finish==='clear')tile.classList.add('sweep-clear');
-    sweepField.append(tile);
+    object.append(body,face);
+    tile.append(object);sweepField.append(tile);
   }
 }
 function sweepEnabled(){
-  return !sweepField.hidden&&view==='play'&&isDopamine()&&!dialog&&sweepCols>0;
+  if(!sweepField.hidden&&dopamineUntil&&!isDopamine())refreshDopamine();
+  return !sweepField.hidden&&view==='play'&&!dialog&&sweepCols>0;
 }
 function fireSweepTile(index){
   const tile=sweepField.children[index];
@@ -1029,11 +1123,13 @@ const QUIZ_DECK='egg-jokes-36';
 const DOPAMINE_DURATION=10000,DOPAMINE_COOLDOWN=300000;
 let batchSelection=null;
 let selected=0,activeQuiz=null,repairTimer=0;
+let quizUnlockAt=0,quizUnlockTimer=0;
+const QUIZ_LOCK_MS=3000;
 let noticeTimer=0,installPrompt=null,lastFocus=null;
 let installFromPause=false,installBusy=false,installedHere=false;
 let audioContext=null,keyBuffer=null,keyAudioMix=null,activeVoices=0;
 let view='home',dialog=null,resetGeneration=0;
-let dopamineUntil=0,dopamineTimer=0,savedView=null;
+let dopamineUntil=0,dopamineTimer=0,dopamineEndTimer=0,savedView=null;
 const imageRequests=new WeakMap();
 let artCrop=null,cropPointer=null,artLoadSequence=0;
 const CROP_OUTPUT_SIZE=128;
@@ -1090,28 +1186,45 @@ function keyImage(k){return k.artMode==='image'?k.image:'';}
 function keyText(k){return k.artMode==='image'?'':k.legend;}
 function isDopamine(){return dopamineUntil>performance.now();}
 function lockRotation(){return view==='play'&&isDopamine();}
+function onDopamineDeadline(){
+  const remaining=dopamineUntil-performance.now();
+  if(dopamineUntil&&remaining>0){
+    dopamineEndTimer=setTimeout(onDopamineDeadline,Math.ceil(remaining));
+    return;
+  }
+  dopamineEndTimer=0;
+  refreshDopamine();
+}
 function refreshDopamine(){
   clearTimeout(dopamineTimer);dopamineTimer=0;
-  if(!isDopamine()&&dopamineUntil){
+  // Use one timestamp for the mode, countdown label and next update.
+  const left=dopamineUntil?Math.max(0,dopamineUntil-performance.now()):0;
+  const active=left>0;
+  let restoreFocus=false;
+  if(!active&&dopamineUntil){
     dopamineUntil=0;
+    clearTimeout(dopamineEndTimer);dopamineEndTimer=0;
     if(savedView){({pitch,yaw,zoom}=savedView);savedView=null;}
     clearPlayInputs();
-    if(document.activeElement===sweepField&&view==='play'&&!dialog)canvas.focus({preventScroll:true});
+    restoreFocus=document.activeElement===sweepField&&view==='play'&&!dialog;
     scheduleDraw();
   }
-  const active=isDopamine();
-  syncSweepField();
+  syncSweepField(view==='play'&&active);
+  if(restoreFocus)canvas.focus({preventScroll:true});
   const cooldown=Math.max(0,state.dopamineReadyAt-Date.now());
   const control=$('dopamineBtn');
   control.disabled=active||cooldown>0;
   control.dataset.phase=active?'active':cooldown>0?'cooldown':'ready';
-  const remaining=active?Math.max(0,dopamineUntil-performance.now()):cooldown;
+  const remaining=active?left:cooldown;
   const seconds=Math.ceil(remaining/1000);
   const clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   $('dopamineLabel').textContent=active?'도파민 충전 · '+seconds+'초'
     :cooldown>0?'다시 충전까지 '+clock:'도파민 충전';
   labelBattery();zoomUi();
-  if(remaining>0) dopamineTimer=setTimeout(refreshDopamine,Math.max(1,(remaining-1)%1000+1));
+  if(remaining>0){
+    const next=Math.ceil(remaining-(seconds-1)*1000);
+    dopamineTimer=setTimeout(refreshDopamine,Math.max(1,next));
+  }
 
 }
 function startDopamine(){
@@ -1119,6 +1232,8 @@ function startDopamine(){
   if(dopamineUntil)refreshDopamine();
   savedView={pitch,yaw,zoom};
   dopamineUntil=performance.now()+DOPAMINE_DURATION;
+  clearTimeout(dopamineEndTimer);
+  dopamineEndTimer=setTimeout(onDopamineDeadline,DOPAMINE_DURATION);
   state.dopamineReadyAt=Date.now()+DOPAMINE_COOLDOWN;
   save();
   clearTimeout(repairTimer);repairTimer=0;
@@ -1143,7 +1258,8 @@ function resetGame(){
   resetGeneration++;
   clearTimeout(repairTimer);repairTimer=0;
   clearTimeout(noticeTimer);$('tapStatus').classList.remove('show');
-  clearTimeout(dopamineTimer);dopamineTimer=0;dopamineUntil=0;savedView=null;
+  clearTimeout(dopamineTimer);dopamineTimer=0;
+  clearTimeout(dopamineEndTimer);dopamineEndTimer=0;dopamineUntil=0;savedView=null;
   if(dialog==='cropOverlay')closeCrop();
   else if(dialog)hideDialog(dialog);
   try{localStorage.removeItem(STORE);}catch{}
@@ -1567,21 +1683,45 @@ function showDialog(id){
   overlay.querySelector('button')?.focus({preventScroll:true});
 }
 function hideDialog(id){
+  if(id==='quizOverlay'){
+    clearTimeout(quizUnlockTimer);quizUnlockTimer=0;quizUnlockAt=0;
+    setQuizLock(false);
+  }
   $(id).classList.remove('open');dialog=null;$('app').inert=false;
   document.body.style.overflow='';
   if(lastFocus instanceof HTMLElement)lastFocus.focus({preventScroll:true});
   lastFocus=null;
 }
+function quizLocked(){return dialog==='quizOverlay'&&performance.now()<quizUnlockAt;}
+function setQuizLock(locked){
+  $('quizOverlay').dataset.locked=String(locked);
+  $('quizCharge').disabled=locked;
+  $('quizClose').disabled=locked;
+  $('quizLockHint').hidden=!locked;
+}
+function unlockQuiz(){
+  if(dialog!=='quizOverlay')return;
+  const remaining=quizUnlockAt-performance.now();
+  if(remaining>0){
+    quizUnlockTimer=setTimeout(unlockQuiz,Math.ceil(remaining));
+    return;
+  }
+  quizUnlockTimer=0;
+  setQuizLock(false);
+}
 function openQuiz(){
   if(state.battery||isDopamine()||view!=='play'||dialog)return;
   if(!activeQuiz)chooseQuiz();
+  quizUnlockAt=performance.now()+QUIZ_LOCK_MS;
+  setQuizLock(true);
   showDialog('quizOverlay');
+  quizUnlockTimer=setTimeout(unlockQuiz,QUIZ_LOCK_MS);
 }
 function closeQuiz(){
-  if(dialog==='quizOverlay')hideDialog('quizOverlay');
+  if(dialog==='quizOverlay'&&!quizLocked())hideDialog('quizOverlay');
 }
 function chargeBattery(){
-  if(dialog!=='quizOverlay'||state.battery||!activeQuiz)return;
+  if(dialog!=='quizOverlay'||quizLocked()||state.battery||!activeQuiz)return;
   state.battery=200;
   activeQuiz=null;
   save();labelBattery();closeQuiz();
@@ -1789,6 +1929,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)clearPlayInputs();
   else refreshDopamine();
 });
+window.addEventListener('pageshow',refreshDopamine);
 $('homeInstall').onclick=()=>requestInstall(false);
 $('installBtn').onclick=()=>requestInstall(true);
 $('installClose').onclick=()=>{
@@ -1802,6 +1943,7 @@ $('quizCharge').onclick=chargeBattery;
 document.addEventListener('keydown',e=>{
   const open=document.querySelector('.overlay.open');
   if(!open)return;
+  if(quizLocked()){e.preventDefault();return;}
   if(e.key==='Escape'){
     e.preventDefault();
     if(open.id==='quizOverlay')closeQuiz();
@@ -1877,6 +2019,7 @@ function activateFallback(){
   $('fallbackGrid').style.display='grid';
   $('fallbackNotice').style.display='block';
   zoomUi();if(model)renderFallback();
+  syncSweepField();
 }
 try{render3D=makeScene();}
 catch(err){console.warn('3D rendering unavailable:',err.message);activateFallback();}
@@ -1886,7 +2029,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
   try{
     render3D=makeScene();
     canvas.style.display='';$('fallbackGrid').style.display='none';$('fallbackNotice').style.display='none';
-    buildModel();zoomUi();
+    buildModel();zoomUi();syncSweepField();
   }catch{activateFallback();}
 });
 if(typeof ResizeObserver==='function')new ResizeObserver(scheduleDraw).observe(visual);
