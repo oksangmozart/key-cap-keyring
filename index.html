@@ -44,7 +44,7 @@ svg{display:block}
 #pauseBtn{pointer-events:auto;box-shadow:0 3px 10px #334c2e0c}
 .main{min-width:0}
 .stage{position:relative;isolation:isolate;min-width:0;background:radial-gradient(ellipse at 50% 48%,#fffdf4 0%,#f6f1e6 61%)}
-.visual{position:relative;touch-action:none;position:relative;cursor:grab;height:100svh;overflow:hidden}
+.visual{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;height:100svh;overflow:hidden}
 .visual.dragging{cursor:grabbing}
 #scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 #scene:focus-visible{outline-offset:-5px}
@@ -180,7 +180,7 @@ small{color:var(--muted);font-size:11px}
 <button class="icon-btn" id="zoomIn" aria-label="확대" title="확대">+</button>
 <button class="icon-btn" id="resetView" aria-label="시점 초기화" title="시점 초기화">↶</button>
 </div>
-<div class="visual" id="visual"><canvas id="scene" tabindex="0" role="application" aria-label="키링. 방향키로 회전하고 스페이스바로 키캡을 누를 수 있습니다."></canvas><div class="fallback-grid" id="fallbackGrid"></div><div class="fallback-notice" id="fallbackNotice">이 브라우저에서는 2D로 표시합니다.</div></div>
+<div class="visual" id="visual"><canvas id="scene" tabindex="0" role="application" aria-label="키링. 여러 키캡을 동시에 터치할 수 있습니다. 방향키로 회전하고 스페이스바로 키캡을 누릅니다."></canvas><div class="fallback-grid" id="fallbackGrid"></div><div class="fallback-notice" id="fallbackNotice">이 브라우저에서는 2D로 표시합니다.</div></div>
 <div class="play-actions">
 <button class="repair-fab" id="repairFab">배터리 수리하기</button>
 <button class="primary dopamine" id="dopamineBtn" type="button"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M11 2 4 11h5l-1 7 8-10h-5z"/></svg><span id="dopamineLabel">도파민 충전</span></button>
@@ -317,7 +317,7 @@ const $=id=>document.getElementById(id);
 const canvas=$('scene');
 let pitch=PITCH,yaw=YAW,zoom=1,hovered=-1,raf=0,render3D=null;
 let lastFrame=null,model=null;
-const taps=new Map();
+const taps=new Map(),keyHolds=new Map(),keyReleases=new Map();
 
 function roundedPoints(w,h,r){
   const corners=[[1,1],[-1,1],[-1,-1],[1,-1]];
@@ -704,6 +704,13 @@ function makeScene(){
   return {reshape,drawScene};
 }
 function pulseFor(index,now){
+  const hold=keyHolds.get(index);
+  if(hold)return {travel:.083*clamp((now-hold.since)/45,0,1),light:1};
+  const release=keyReleases.get(index);
+  if(release){
+    const age=Math.max(0,now-release.now);
+    return {travel:release.travel*Math.max(0,1-age/110)**2,light:Math.max(0,1-age/255)**1.5};
+  }
   const age=now-(taps.get(index)??-1000);
   if(age<0 || age>=375)return {travel:0,light:0};
   const travel=.083*(age<45?age/45:age<82?1:Math.max(0,1-(age-82)/110)**2);
@@ -714,7 +721,9 @@ function drawFrame(now){
   raf=0;
   render3D?.drawScene(now);
   for(const [i,t] of taps)if(now-t>=380)taps.delete(i);
-  if(taps.size)scheduleDraw();
+  for(const [i,r] of keyReleases)if(now-r.now>=255)keyReleases.delete(i);
+  const lowering=[...keyHolds.values()].some(h=>now-h.since<45);
+  if(taps.size||keyReleases.size||lowering)scheduleDraw();
 }
 function scheduleDraw(){if(render3D&&!raf)raf=requestAnimationFrame(drawFrame);}
 function buildModel(){
@@ -791,7 +800,7 @@ const DOPAMINE_DURATION=10000,DOPAMINE_COOLDOWN=300000;
 let batchSelection=null;
 let selected=0,activeQuiz=null,answerState=null,repairTimer=0;
 let noticeTimer=0,installPrompt=null,lastFocus=null;
-let audioContext=null,keyBuffer=null;
+let audioContext=null,keyBuffer=null,keyAudioMix=null,activeVoices=0;
 let view='home',dialog=null,resetGeneration=0;
 let dopamineUntil=0,dopamineTimer=0,savedView=null;
 const imageRequests=new WeakMap();
@@ -853,7 +862,7 @@ function refreshDopamine(){
   if(!isDopamine()&&dopamineUntil){
     dopamineUntil=0;
     if(savedView){({pitch,yaw,zoom}=savedView);savedView=null;}
-    pointer=null;visual.classList.remove('dragging');canvas.style.cursor='';
+    clearPlayInputs();
     scheduleDraw();
   }
   const active=isDopamine();
@@ -878,7 +887,7 @@ function startDopamine(){
   state.dopamineReadyAt=Date.now()+DOPAMINE_COOLDOWN;
   save();
   clearTimeout(repairTimer);repairTimer=0;
-  pointer=null;visual.classList.remove('dragging');canvas.style.cursor='';
+  clearPlayInputs();
   refreshDopamine();scheduleDraw();
 }
 function setView(next){
@@ -887,7 +896,7 @@ function setView(next){
   $('app').dataset.view=next;
   $('home').hidden=next!=='home';
   $('gameShell').hidden=next==='home';
-  pointer=null;hovered=-1;visual.classList.remove('dragging');canvas.style.cursor='';
+  clearPlayInputs();
   window.scrollTo?.(0,0);
   if(next==='edit'){syncEditor();$('editDone').focus({preventScroll:true});}
   if(next==='play')$('pauseBtn').focus({preventScroll:true});
@@ -939,6 +948,7 @@ function playKeySound(){
       if(!AudioCtx)return;
       audioContext=new AudioCtx({latencyHint:'interactive'});
       const bytes=atob(KEYBOARD_SAMPLE);
+      keyAudioMix=audioContext.createGain();keyAudioMix.connect(audioContext.destination);
       keyBuffer=audioContext.createBuffer(1,bytes.length/2,24000);
       const data=keyBuffer.getChannelData(0);
       for(let i=0;i<data.length;i++){
@@ -947,14 +957,17 @@ function playKeySound(){
       }
     }
     if(audioContext.state!=='running')audioContext.resume().catch(()=>{});
-    const source=audioContext.createBufferSource(),gain=audioContext.createGain();
-    source.buffer=keyBuffer;gain.gain.value=.78;
-    source.connect(gain).connect(audioContext.destination);source.start();
-    source.onended=()=>{source.disconnect();gain.disconnect();};
+    const source=audioContext.createBufferSource();
+    source.buffer=keyBuffer;source.connect(keyAudioMix);source.start();
+    keyAudioMix.gain.value=.78/++activeVoices;
+    source.onended=()=>{
+      source.disconnect();
+      keyAudioMix.gain.value=.78/Math.max(1,--activeVoices);
+    };
   }catch{}
 }
 function pressKey(index){
-  if(!caps()[index]||view==='home'||dialog)return;
+  if(!caps()[index]||view==='home'||dialog||keyHolds.has(index))return false;
   if(dopamineUntil&&!isDopamine())refreshDopamine();
   if(view==='edit'){
     selectKey(index);
@@ -965,8 +978,8 @@ function pressKey(index){
     if(!repairTimer)openQuiz();
     return;
   }
-  if(selected!==index){selected=index;setArtMessage('');syncEditor();}
-  taps.set(index,performance.now());
+  selected=index;
+  keyReleases.delete(index);taps.set(index,performance.now());
   playKeySound();scheduleDraw();
   const flat=$('fallbackGrid').children[index];
   if(flat){
@@ -974,7 +987,7 @@ function pressKey(index){
     clearTimeout(flat.release);
     flat.release=setTimeout(()=>flat.classList.remove('active'),260);
   }
-  if(free)return;
+  if(free)return true;
   state.battery--;state.total++;
   if(!state.battery){
     repairTimer=setTimeout(()=>{
@@ -983,6 +996,7 @@ function pressKey(index){
     },380);
   }
   labelBattery();save();
+  return true;
 }
 
 function button(text,label,handler){
@@ -1007,6 +1021,7 @@ function initLayouts(){
 }
 function changeLayout(key){
   if(state.layout===key)return;
+  clearPlayInputs();
   artLoadSequence++;
   state.layout=key;selected=0;batchSelection=null;hovered=-1;taps.clear();setArtMessage('');
   zoom=1;pitch=PITCH;yaw=YAW;
@@ -1266,8 +1281,11 @@ function renderFallback(){
   grid.style.gridTemplateColumns='repeat('+LAYOUTS[state.layout].cols+',auto)';
   grid.replaceChildren();
   caps().forEach((_,i)=>{
-    const b=button('',(i+1)+'번 키캡 누르기',()=>pressKey(i));
+    const b=button('',(i+1)+'번 키캡 누르기',e=>{
+      if(e.detail===0&&!e.pointerType)pressKey(i);
+    });
     b.className='cap-preview';
+    bindKeyPointerEvents(b,i);
     grid.append(b);
   });
   syncFallback();
@@ -1321,6 +1339,7 @@ function renderQuiz(){
   $('quizClose').style.display='';
 }
 function showDialog(id){
+  clearPlayInputs();
   lastFocus=document.activeElement;
   const overlay=$(id);
   dialog=id;overlay.classList.add('open');$('app').inert=true;
@@ -1370,46 +1389,116 @@ function zoomUi(){
 function zoomBy(value){if(lockRotation())return;zoom=clamp(zoom+value,.70,1.25);zoomUi();scheduleDraw();}
 
 const visual=$('visual');
-let pointer=null;
-canvas.addEventListener('pointerdown',e=>{
-  if(pointer||e.button!==0||dialog||view==='home')return;
+const contacts=new Map();
+const DRAG_THRESHOLD=7;
+function stopKeyDrag(){
+  visual.classList.remove('dragging');canvas.style.cursor='';
+  hovered=-1;
+}
+function clearPlayInputs(){
+  const previous=[...contacts.values()];
+  contacts.clear();
+  for(const contact of previous){
+    if(contact.target.hasPointerCapture?.(contact.id))contact.target.releasePointerCapture(contact.id);
+  }
+  for(const index of keyHolds.keys()){
+    $('fallbackGrid').children[index]?.classList.remove('active');
+  }
+  keyHolds.clear();keyReleases.clear();
+  stopKeyDrag();scheduleDraw();
+}
+function activateTouch(contact){
+  if(contact.handled)return;
+  contact.handled=true;
+  const index=contact.key;
+  let hold=keyHolds.get(index);
+  if(!hold){
+    if(!pressKey(index)||contacts.get(contact.id)!==contact)return;
+    taps.delete(index);
+    hold={since:performance.now(),fingers:0};
+    keyHolds.set(index,hold);
+    const flat=$('fallbackGrid').children[index];
+    if(flat)clearTimeout(flat.release);
+  }
+  hold.fingers++;
+  contact.hold=hold;
+  scheduleDraw();
+}
+function releaseTouch(contact){
+  const index=contact.key,hold=contact.hold;
+  if(!hold||keyHolds.get(index)!==hold)return;
+  if(--hold.fingers>0)return;
+  const now=performance.now();
+  const {travel}=pulseFor(index,now);
+  keyHolds.delete(index);
+  keyReleases.set(index,{now,travel});
+  $('fallbackGrid').children[index]?.classList.remove('active');
+  scheduleDraw();
+}
+function triggerChord(){
+  if(view!=='play')return;
+  const keys=[...contacts.values()].filter(p=>p.touch&&p.key>=0&&(!p.moved||p.hold));
+  if(keys.length<2)return;
+  for(const contact of keys)activateTouch(contact);
+}
+function pointerDown(e,target,fixedKey){
+  const touch=e.pointerType==='touch';
+  if(e.button!==0||dialog||view==='home'||contacts.has(e.pointerId))return;
+  if(contacts.size&&(!touch||[...contacts.values()].some(p=>!p.touch)))return;
   e.preventDefault();
-  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,pitch,yaw,drag:false};
-  canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener('pointermove',e=>{
-  if(!pointer&&e.pointerType==='mouse'){
-    const key=pick(e.clientX,e.clientY);
-    if(key!==hovered){hovered=key;canvas.style.cursor=key>=0?'pointer':'';scheduleDraw();}
+  const x=e.clientX,y=e.clientY;
+  const otherContacts=contacts.size>0;
+  const key=fixedKey??pick(x,y);
+  const contact={
+    id:e.pointerId,touch,target,x,y,key,pitch,yaw,moved:false,handled:false,
+    canRotate:target===canvas&&!otherContacts
+  };
+  contacts.set(contact.id,contact);
+  try{target.setPointerCapture(contact.id);}catch{}
+  if(otherContacts){
+    for(const active of contacts.values())active.canRotate=false;
+    stopKeyDrag();
+  }
+  if(touch&&key>=0)triggerChord();
+}
+function pointerMove(e,target){
+  const contact=contacts.get(e.pointerId);
+  if(!contact){
+    if(!contacts.size&&target===canvas&&e.pointerType==='mouse'){
+      const key=pick(e.clientX,e.clientY);
+      if(key!==hovered){hovered=key;canvas.style.cursor=key>=0?'pointer':'';}
+    }
     return;
   }
-  if(!pointer||e.pointerId!==pointer.id)return;
-  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
-  if(Math.hypot(dx,dy)>7)pointer.drag=true;
-  if(!pointer.drag||lockRotation()||dialog)return;
+  const dx=e.clientX-contact.x,dy=e.clientY-contact.y;
+  if(Math.hypot(dx,dy)>DRAG_THRESHOLD)contact.moved=true;
+  if(!contact.moved||contact.handled||!contact.canRotate||lockRotation()||dialog)return;
   visual.classList.add('dragging');
   canvas.style.cursor='grabbing';
-  pitch=(pointer.pitch+dy*.009)%TAU;yaw=(pointer.yaw+dx*.009)%TAU;
+  pitch=(contact.pitch+dy*.009)%TAU;yaw=(contact.yaw+dx*.009)%TAU;
   hovered=-1;scheduleDraw();
-});
-canvas.addEventListener('pointerup',e=>{
-  if(!pointer||e.pointerId!==pointer.id)return;
-  const drag=pointer.drag||Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>7;
-  pointer=null;visual.classList.remove('dragging');canvas.style.cursor='';
-  if(!drag){
-    const index=pick(e.clientX,e.clientY);
-    if(index>=0)pressKey(index);
-    else if(!state.battery&&!repairTimer&&!isDopamine())openQuiz();
-  }
-});
-function cancelPointer(e){
-  if(pointer?.id===e.pointerId){
-    pointer=null;visual.classList.remove('dragging');canvas.style.cursor='';
-  }
 }
-canvas.addEventListener('pointercancel',cancelPointer);
-canvas.addEventListener('lostpointercapture',cancelPointer);
-canvas.addEventListener('pointerleave',()=>{if(!pointer){hovered=-1;scheduleDraw();}});
+function finishPointer(e,completed,fixedKey){
+  const contact=contacts.get(e.pointerId);
+  if(!contact)return;
+  contacts.delete(e.pointerId);
+  releaseTouch(contact);
+  if(!contacts.size)stopKeyDrag();
+  if(!completed||contact.handled||contact.moved||Math.hypot(e.clientX-contact.x,e.clientY-contact.y)>DRAG_THRESHOLD)return;
+  const index=fixedKey??pick(e.clientX,e.clientY);
+  if(index>=0&&(!contact.touch||contact.key===index))pressKey(index);
+  else if(index<0&&!contacts.size&&!state.battery&&!repairTimer&&!isDopamine())openQuiz();
+}
+function bindKeyPointerEvents(target,key){
+  target.addEventListener('pointerdown',e=>pointerDown(e,target,key));
+  target.addEventListener('pointermove',e=>pointerMove(e,target));
+  target.addEventListener('pointerup',e=>finishPointer(e,true,key));
+  target.addEventListener('pointercancel',e=>finishPointer(e,false,key));
+  target.addEventListener('lostpointercapture',e=>finishPointer(e,false,key));
+}
+bindKeyPointerEvents(canvas);
+canvas.addEventListener('pointerleave',()=>{if(!contacts.size)stopKeyDrag();});
+window.addEventListener('blur',clearPlayInputs);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('keydown',e=>{
   if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)pressKey(selected);return;}
@@ -1452,7 +1541,10 @@ $('editBtn').onclick=()=>{hideDialog('pauseOverlay');setView('edit');};
 $('editDone').onclick=()=>setView('play');
 $('resetApp').onclick=resetGame;
 $('dopamineBtn').onclick=startDopamine;
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDopamine();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)clearPlayInputs();
+  else refreshDopamine();
+});
 $('installBtn').onclick=async()=>{
   hideDialog('pauseOverlay');
   if(installPrompt){
@@ -1547,6 +1639,7 @@ $('zoomOut').onclick=()=>zoomBy(-.15);
 $('resetView').onclick=()=>{pitch=PITCH;yaw=YAW;zoom=1;zoomUi();scheduleDraw();};
 
 function activateFallback(){
+  clearPlayInputs();
   render3D=null;
   canvas.style.display='none';
   $('fallbackGrid').style.display='grid';
@@ -1557,6 +1650,7 @@ try{render3D=makeScene();}
 catch(err){console.warn('3D rendering unavailable:',err.message);activateFallback();}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();activateFallback();});
 canvas.addEventListener('webglcontextrestored',()=>{
+  clearPlayInputs();
   try{
     render3D=makeScene();
     canvas.style.display='';$('fallbackGrid').style.display='none';$('fallbackNotice').style.display='none';
