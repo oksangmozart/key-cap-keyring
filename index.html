@@ -28,6 +28,7 @@ svg{display:block}
 .hero-art{display:block;width:min(70vw,316px);height:auto;aspect-ratio:1.36;image-rendering:pixelated;object-fit:contain;user-select:none}
 .home-content h1{margin:0;text-align:center;font-size:clamp(47px,10vw,76px);font-weight:950;letter-spacing:-.115em;line-height:1.08;padding-right:.1em;color:#254b38}
 .start-button{width:min(100%,236px);min-height:56px;margin-top:10px;border-radius:17px;font-size:18px;box-shadow:0 5px 0 #8db59a55,0 12px 23px #2f563217}
+.home-install{min-height:42px;padding:0 12px;font-size:13px;font-weight:650;color:#315f43;background:transparent;border-color:transparent}
 .game-shell{position:relative;min-height:100svh}
 .hud{position:absolute;z-index:3;top:max(16px,env(safe-area-inset-top));left:max(17px,env(safe-area-inset-left));right:max(17px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
 .battery-panel{display:grid;inline-size:178px;grid-template-columns:minmax(0,1fr) 70px;align-items:center;gap:4px 11px;padding:9px 13px;border:1px solid var(--line);border-radius:15px;background:#fffdf3e8;box-shadow:0 3px 12px #334c2e09}
@@ -45,6 +46,15 @@ svg{display:block}
 .main{min-width:0}
 .stage{position:relative;isolation:isolate;min-width:0;background:radial-gradient(ellipse at 50% 48%,#fffdf4 0%,#f6f1e6 61%)}
 .visual{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;height:100svh;overflow:hidden}
+.sweep-field{position:fixed;inset:0;z-index:1;display:grid;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;background:#c9d8c8}
+.sweep-tile{display:grid;place-items:center;position:relative;min-width:0;min-height:0;margin:3px;border:1px solid #65765c4d;border-bottom:4px solid var(--support);border-radius:11px;background:var(--cap);box-shadow:inset 0 1px 2px #fff8,inset 0 -3px 0 #31443322;transition:transform .11s,box-shadow .13s,border-color .12s}
+.sweep-face{display:grid;place-items:center;width:74%;height:74%;overflow:hidden;font-size:clamp(10px,3vw,20px);font-weight:800}
+.sweep-face img{max-width:100%;max-height:100%;object-fit:contain;mask-image:radial-gradient(ellipse closest-side,#000 62%,transparent 103%)}
+.sweep-tile.sweep-clear{background-image:linear-gradient(140deg,#fff8,#fff2)}
+.sweep-tile.sweep-hit{transform:translateY(2px) scale(.92);border-color:var(--led);box-shadow:0 0 0 2px var(--led),0 0 15px var(--led),inset 0 0 8px #ffffff90;z-index:1;transition:none}
+#gameShell[data-sweep="true"] .visual{visibility:hidden}
+#gameShell[data-sweep="true"] .play-actions{pointer-events:none}
+#gameShell[data-sweep="true"] .battery-panel{visibility:hidden}
 .visual.dragging{cursor:grabbing}
 #scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
 #scene:focus-visible{outline-offset:-5px}
@@ -124,17 +134,10 @@ small{color:var(--muted);font-size:11px}
 .modal{width:min(430px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--paper);border:1px solid #d7e1d0;border-radius:22px;box-shadow:0 24px 70px #19332950;padding:22px}
 .modal h2{margin:0 0 12px;font-size:23px;letter-spacing:-.035em}
 .modal h3{font-size:19px;line-height:1.55;margin:10px 0 14px;word-break:keep-all;overflow-wrap:anywhere}
-.quiz-category{color:var(--deep);font-size:12px;font-weight:700}
 .modal p{font-size:13px;color:var(--muted);margin:0 0 10px}
 .answers,.menu-list{display:grid;gap:8px}
-.answer{text-align:left;padding:8px 12px;min-height:45px;display:flex;align-items:center;gap:9px}
-.choice-no{display:grid;place-items:center;border-radius:7px;background:#ebeee3;color:var(--muted);width:25px;height:25px;font-size:12px;flex:none}
-.answer.correct{background:#e3f1dd;border-color:#8eb996;opacity:1}
-.answer.wrong{background:#f4e1db;border-color:#d29b8e;opacity:1}
-.quiz-feedback{margin-top:12px;padding:9px 10px;background:#f1f4e9;border-radius:8px;display:none;font-size:13px}
-.quiz-feedback.show{display:block}
-.quiz-feedback.good{color:var(--deep)}
-.quiz-feedback.bad{color:var(--rose)}
+.modal .quiz-reveal{padding:12px 14px;background:#eff6e9;border:1px solid #d8e5d3;border-radius:12px;font-size:16px;color:var(--ink)}
+.quiz-reveal span{font-size:12px;color:var(--muted);margin-right:6px}
 .modal .full{width:100%;margin-top:8px}
 .menu-list button{font-weight:700}
 .menu-list .destructive{color:var(--rose)}
@@ -160,6 +163,7 @@ small{color:var(--muted);font-size:11px}
 <img class="hero-art" src="data:image/png;base64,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" alt="파스텔 키캡 네 개와 금속 고리로 만든 도트 키링" width="98" height="72">
 <h1 id="homeTitle">도도도독</h1>
 <button class="primary start-button" id="startBtn" type="button">시작하기</button>
+<button class="home-install" id="homeInstall" type="button">앱 추가하기</button>
 </div>
 <footer class="home-credit">제작자: 경남 생물 전공 교사 송민승</footer>
 </section>
@@ -181,6 +185,7 @@ small{color:var(--muted);font-size:11px}
 <button class="icon-btn" id="resetView" aria-label="시점 초기화" title="시점 초기화">↶</button>
 </div>
 <div class="visual" id="visual"><canvas id="scene" tabindex="0" role="application" aria-label="키링. 여러 키캡을 동시에 터치할 수 있습니다. 방향키로 회전하고 스페이스바로 키캡을 누릅니다."></canvas><div class="fallback-grid" id="fallbackGrid"></div><div class="fallback-notice" id="fallbackNotice">이 브라우저에서는 2D로 표시합니다.</div></div>
+<div id="sweepField" class="sweep-field" tabindex="0" role="application" aria-label="도파민 충전 키캡. 화면을 쓸거나 여러 손가락으로 누를 수 있습니다." hidden></div>
 <div class="play-actions">
 <button class="repair-fab" id="repairFab">배터리 수리하기</button>
 <button class="primary dopamine" id="dopamineBtn" type="button"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M11 2 4 11h5l-1 7 8-10h-5z"/></svg><span id="dopamineLabel">도파민 충전</span></button>
@@ -229,11 +234,11 @@ small{color:var(--muted);font-size:11px}
 </div>
 <div class="overlay" id="quizOverlay" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
 <div class="modal">
-<div class="quiz-category" id="quizCategory">수리 퀴즈</div><h2 id="quizTitle">배터리 수리</h2>
-<p class="quiz-intro">문제를 맞히면 배터리가 100/100으로 돌아와요.</p>
-<h3 id="question"></h3><div class="answers" id="answers"></div>
-<div class="quiz-feedback" id="quizFeedback" role="status"></div>
-<button id="quizNext" class="primary full" style="display:none">다음 문제</button><button id="quizClose" class="full">나중에 수리하기</button>
+<h2 id="quizTitle">배터리 충전</h2>
+<h3 id="question"></h3>
+<p class="quiz-reveal"><span>정답</span> <strong id="quizAnswer"></strong></p>
+<button id="quizCharge" class="primary full" type="button">깔깔</button>
+<button id="quizClose" class="full" type="button">나중에 충전하기</button>
 </div>
 </div>
 <div class="overlay" id="installOverlay" role="dialog" aria-modal="true" aria-labelledby="installTitle"><div class="modal"><h2 id="installTitle">홈 화면에 설치</h2><p id="installMessage"></p><button class="primary full" id="installClose">확인</button></div></div>
@@ -252,60 +257,153 @@ small{color:var(--muted);font-size:11px}
 const IS_PWA=true;
 const KEYBOARD_SAMPLE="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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
-// Each row stores the correct answer first. The game shuffles choices when it displays a question.
-const QUESTIONS=`
-물리|전류의 세기를 나타내는 단위는?|암페어(A)|볼트(V)|옴(Ω)|와트(W)|암페어는 전류의 세기를 나타내는 단위예요.
-물리|일정한 저항에서 전압만 2배로 높이면 전류는 어떻게 될까요?|2배가 된다|절반이 된다|그대로다|0이 된다|저항이 일정하면 전류는 전압에 비례해요.
-물리|빛이 공기에서 물로 비스듬히 들어갈 때 진행 방향이 바뀌는 현상은?|굴절|반사|증발|승화|빛이 다른 물질로 들어가며 진행 방향이 바뀌는 현상을 굴절이라고 해요.
-물리|다음 중 소리가 직접 전달되지 않는 곳은?|진공|공기|물|철|소리는 물질의 진동으로 전달되므로 매질이 없는 진공에서는 전달되지 않아요.
-물리|같은 매질에서 소리의 진동수가 높아질 때 달라지는 것은?|음의 높이가 높아진다|음의 높이가 낮아진다|소리가 반드시 커진다|소리가 반드시 작아진다|소리의 높낮이는 진동수와 관계가 있어요.
-물리|평면거울에서 반사각은 무엇과 같을까요?|입사각|굴절각|거울과 입사광이 이루는 각|관찰자의 시선과 거울이 이루는 각|입사각과 반사각은 모두 거울에 수직인 법선을 기준으로 재며, 두 값이 같아요.
-물리|수평면 위 물체가 미끄러질 때 마찰력의 방향은?|미끄러지는 방향의 반대|미끄러지는 방향과 같음|수직 위쪽|수직 아래쪽|운동 마찰력은 접촉면 사이의 상대적인 미끄러짐을 방해해요.
-물리|지구에서 달로 가져간 물체의 질량은 어떻게 될까요?|그대로다|줄어든다|늘어난다|0이 된다|장소가 바뀌어 중력의 크기가 달라져도 물체의 질량은 일정해요.
-물리|같은 높이에서 물체의 속력이 커지면 어떤 에너지가 커질까요?|운동 에너지|중력에 의한 위치 에너지|화학 에너지|핵에너지|물체의 질량이 일정할 때 속력이 커지면 운동 에너지가 커져요.
-물리|나침반 바늘이 방향을 가리키는 데 직접 영향을 주는 것은?|지구 자기장|지구 자전축의 기울기|달의 공전|태양의 중력|자성을 띤 나침반 바늘은 주변 자기장에 반응해요.
-물리|전구 두 개를 병렬로 연결했습니다. 한 전구가 끊어지면 다른 전구는?|계속 켜진다|반드시 꺼진다|전류가 흐를 수 없다|반드시 두 배로 밝아진다|병렬 회로에서는 가지마다 별도의 전류 경로가 있어요.
-물리|물체의 부피는 그대로 두고 질량만 두 배로 늘리면 밀도는?|두 배가 된다|절반이 된다|그대로다|네 배가 된다|밀도는 질량을 부피로 나눈 값이에요.
-화학|고체가 액체로 변하는 상태 변화는?|융해|응고|액화|기화|고체가 열을 흡수해 액체로 변하는 현상을 융해라고 해요.
-화학|기체가 액체로 변하는 상태 변화는?|액화|승화|융해|기화|수증기가 물방울로 변하는 것은 액화의 예예요.
-화학|얼음이 녹을 때 물질이 주변에서 주고받는 것은?|열을 흡수한다|열을 방출한다|열을 주고받지 않는다|빛만 방출한다|얼음은 주변에서 열을 흡수해 녹아요.
-화학|설탕을 물에 녹인 용액에서 용매는?|물|설탕|설탕물 전체|수증기|다른 물질을 녹이는 물질이 용매예요.
-화학|일정한 온도에서 용질이 더 이상 녹을 수 없을 만큼 녹아 있는 용액은?|포화 용액|불포화 용액|순물질|기체 혼합물|포화 용액은 주어진 조건에서 용질이 최대한 녹아 있는 용액이에요.
-화학|철가루와 모래의 혼합물에서 철가루를 골라내기 좋은 도구는?|자석|온도계|메스실린더|돋보기|철가루가 자석에 끌리는 성질을 이용할 수 있어요.
-화학|다음 중 중성에 가장 가까운 pH는?|7|1|3|13|일반적인 실온에서 중성인 물의 pH는 약 7이에요.
-화학|푸른 리트머스 종이가 붉게 변하는 용액은?|산성 용액|염기성 용액|중성 용액|모든 수용액|산성 용액은 푸른 리트머스 종이를 붉게 바꿔요.
-화학|물 분자 하나에 들어 있는 수소 원자의 개수는?|2개|1개|3개|4개|물 분자 H₂O는 수소 원자 두 개와 산소 원자 한 개로 이루어져요.
-화학|원자핵에서 양전하를 띠는 입자는?|양성자|전자|중성자|분자|양성자는 원자핵에 있고 양전하를 띠어요.
-화학|공기에 부피 비율이 가장 높은 기체는?|질소|산소|이산화 탄소|아르곤|건조한 공기의 약 78퍼센트는 질소예요.
-화학|물질이 탈 때 공기 중에서 주로 필요한 기체는?|산소|질소|아르곤|헬륨|보통의 연소에서는 물질이 산소와 빠르게 반응해요.
-생명|식물 세포에서 광합성이 주로 일어나는 곳은?|엽록체|핵|미토콘드리아|세포막|엽록체의 엽록소가 빛에너지를 흡수해요.
-생명|광합성을 할 때 식물이 주로 흡수하는 기체는?|이산화 탄소|산소|질소|헬륨|광합성에는 물과 이산화 탄소가 쓰여요.
-생명|식물에서 뿌리가 흡수한 물을 위쪽으로 운반하는 조직은?|물관|체관|기공|표피|물관은 물과 무기 양분의 이동 통로예요.
-생명|폐에서 혈액과 공기 사이의 기체 교환이 일어나는 곳은?|폐포|기관|코안|후두|폐포가 모세 혈관과 가까이 있어 산소와 이산화 탄소가 오갈 수 있어요.
-생명|혈액에서 산소 운반을 주로 담당하는 것은?|적혈구|백혈구|혈소판|혈장 단백질|적혈구의 헤모글로빈이 산소와 결합해요.
-생명|사람의 소화 기관에서 소화된 영양소가 주로 흡수되는 곳은?|소장|위|식도|입|소장의 융털은 표면적을 넓혀 영양소가 잘 흡수되게 해요.
-생명|사람이 오줌을 만드는 기관은?|콩팥|폐|위|이자|콩팥은 혈액에서 노폐물을 걸러 오줌을 만들어요.
-생명|생태계에서 빛에너지를 이용해 유기물을 만드는 생물은?|생산자|1차 소비자|2차 소비자|분해자|녹색 식물처럼 스스로 유기물을 만드는 생물을 생산자라고 해요.
-생명|다음 중 생태계에서 분해자의 역할을 하는 것은?|곰팡이|메뚜기|개구리|벼|많은 곰팡이는 생물의 사체나 배설물의 유기물을 분해해요.
-생명|대부분의 체세포에서 유전 정보를 담은 염색체가 있는 곳은?|핵|세포벽|액포|세포막|진핵생물의 체세포에서는 염색체가 핵 안에 있어요.
-생명|세포 분열로 염색체 수가 절반이 되는 과정은?|감수 분열|체세포 분열|광합성|수정|감수 분열이 끝나면 딸세포의 염색체 수가 모세포의 절반이 돼요.
-생명|포유류가 새끼에게 젖을 먹이는 데 사용하는 기관은?|젖샘|폐|간|위|젖샘은 새끼에게 먹일 젖을 만들어요.
-지구과학|지구의 자전으로 나타나는 현상은?|낮과 밤의 반복|달의 위상 변화|태양의 흑점 생성|화산재의 분출|지구가 자전하면서 한 지역이 태양을 향하는 때와 등지는 때가 반복돼요.
-지구과학|지구가 태양 주위를 한 바퀴 도는 데 걸리는 시간은?|약 1년|약 하루|약 한 달|약 10년|지구의 공전 주기는 약 1년이에요.
-지구과학|달이 스스로 빛나지 않아도 밝게 보이는 까닭은?|햇빛을 반사하기 때문|지구의 열을 흡수하기 때문|달 표면이 타기 때문|별빛을 모아 저장하기 때문|달에서 지구 쪽을 향해 반사된 햇빛을 우리가 볼 수 있어요.
-지구과학|일식이 일어날 때 태양과 지구 사이에 들어가는 천체는?|달|금성|화성|목성|달이 태양을 가려 지구의 일부 지역에서 일식이 관측돼요.
-지구과학|태양 표면에서 주변보다 온도가 낮아 어둡게 보이는 부분은?|흑점|코로나|홍염|채층|흑점은 주변 광구보다 온도가 낮아 상대적으로 어두워요.
-지구과학|마그마나 용암이 식어 굳어 만들어지는 암석은?|화성암|퇴적암|변성암|퇴적물|화성암은 마그마나 용암이 냉각되어 형성돼요.
-지구과학|지진이 처음 발생한 지구 내부의 지점은?|진원|진앙|지각|맨틀|진원은 지진이 시작된 곳이고 진앙은 그 바로 위 지표 지점이에요.
-지구과학|대부분의 구름과 비가 나타나는 대기권의 층은?|대류권|성층권|중간권|열권|대류권에는 수증기가 많아서 대부분의 기상 현상이 일어나요.
-지구과학|이슬이 맺힐 때 물의 상태 변화는?|기체에서 액체|액체에서 기체|고체에서 기체|액체에서 고체|차가운 표면 주변의 수증기가 응결해 물방울이 돼요.
-지구과학|해수에서 염류 중 양이 가장 많은 것은?|염화 나트륨|탄산 칼슘|황산 칼륨|염화 칼슘|해수의 염류 가운데 염화 나트륨의 비율이 가장 커요.
-지구과학|태양계에서 태양에 가장 가까운 행성은?|수성|금성|지구|화성|수성은 태양 주위를 도는 행성 중 태양에서 가장 가까워요.
-지구과학|태양계 행성 중 지름이 가장 큰 행성은?|목성|토성|천왕성|해왕성|목성은 태양계에서 가장 큰 행성이에요.
-`.trim().split('\n').map(line=>{
-  const [category,question,correct,...rest]=line.split('|');
-  return {category,question,correct,other:rest.slice(0,3),explanation:rest[3]};
-});
+// 계란 깨기 자료 문제목록.csv의 문제와 정답 원문.
+const QUESTIONS=[
+  {
+    "question": "병아리가 만든 약은?",
+    "correct": "삐약"
+  },
+  {
+    "question": "잽싸게 도망가는 닭은?",
+    "correct": "후다닥"
+  },
+  {
+    "question": "남을 잘 도와주는 사자는?",
+    "correct": "자원봉사자"
+  },
+  {
+    "question": "외국인이 얼어붙은 오리를 보고 하는 말은?",
+    "correct": "언덕"
+  },
+  {
+    "question": "쥐가 네 마리 모이면?",
+    "correct": "쥐포"
+  },
+  {
+    "question": "사과가 웃으면?",
+    "correct": "풋사과"
+  },
+  {
+    "question": "이 사이에 낀 음식을 빼 주는 개는?",
+    "correct": "이쑤시개"
+  },
+  {
+    "question": "아몬드가 죽으면?",
+    "correct": "다이아몬드"
+  },
+  {
+    "question": "밤에만 먹는 빵은?",
+    "correct": "밤빵"
+  },
+  {
+    "question": "왕이 넘어지면?",
+    "correct": "킹콩"
+  },
+  {
+    "question": "왕이 인사하면?",
+    "correct": "바이킹"
+  },
+  {
+    "question": "구명보트에 탈 수 있는 사람은 몇 명?",
+    "correct": "9명"
+  },
+  {
+    "question": "눈이 좋은 사슴은?",
+    "correct": "굿아이디어"
+  },
+  {
+    "question": "자동차가 없는 나라는?",
+    "correct": "인도"
+  },
+  {
+    "question": "바지가 인사하면?",
+    "correct": "하의"
+  },
+  {
+    "question": "자동차가 놀라면?",
+    "correct": "카놀라유"
+  },
+  {
+    "question": "초밥이 이에 끼면?",
+    "correct": "ESC"
+  },
+  {
+    "question": "빗속에 내가 서 있으면?",
+    "correct": "비엔나"
+  },
+  {
+    "question": "유도 선수가 미사일을 쏘면?",
+    "correct": "유도미사일"
+  },
+  {
+    "question": "이에서 총을 쏘면?",
+    "correct": "이발사"
+  },
+  {
+    "question": "사자가 숙제를 안 해오면?",
+    "correct": "밀림의 제왕"
+  },
+  {
+    "question": "음식점 주인이 싫어하는 도시는?",
+    "correct": "상해"
+  },
+  {
+    "question": "왕이 궁궐에 들어가기 싫으면?",
+    "correct": "궁시렁 궁시렁"
+  },
+  {
+    "question": "응가를 4번 싸면?",
+    "correct": "부직포"
+  },
+  {
+    "question": "세상에서 가장 긴 음식은?",
+    "correct": "참기름"
+  },
+  {
+    "question": "횟집에서 오리를 팔면?",
+    "correct": "회오리"
+  },
+  {
+    "question": "딸기가 실직하면?",
+    "correct": "딸기시럽"
+  },
+  {
+    "question": "소고기가 불에 타면?",
+    "correct": "탄소"
+  },
+  {
+    "question": "양이 가장 싫어하는 것은?",
+    "correct": "양치질"
+  },
+  {
+    "question": "뱀이 불에 타면?",
+    "correct": "뱀파이어"
+  },
+  {
+    "question": "딸기가 도망치면?",
+    "correct": "딸기잼"
+  },
+  {
+    "question": "미꾸라지보다 큰 물고기는?",
+    "correct": "미꾸엑스라지"
+  },
+  {
+    "question": "의심이 많은 감자는?",
+    "correct": "웨지감자"
+  },
+  {
+    "question": "세상에서 가장 얇은 바위는?",
+    "correct": "머리카락"
+  },
+  {
+    "question": "호랑이가 운전하다가 길에 있는 친구에게 하는 말은?",
+    "correct": "타이거"
+  },
+  {
+    "question": "숫자 5가 싫어하는 집은?",
+    "correct": "오페라 하우스"
+  }
+];
 
 const TAU=Math.PI*2;
 const PITCH=-.51, YAW=-.34;
@@ -769,6 +867,137 @@ function pick(clientX,clientY){
   return hit;
 }
 
+// A responsive key field for the ten-second free-play mode.
+const sweepField=$('sweepField');
+const sweepPointers=new Map();
+let sweepCols=0,sweepRows=0;
+function clearSweepPointers(){
+  const ids=[...sweepPointers.keys()];
+  sweepPointers.clear();
+  for(const id of ids){
+    if(sweepField.hasPointerCapture?.(id))sweepField.releasePointerCapture(id);
+  }
+}
+function clearSweepField(){
+  clearSweepPointers();
+  for(const tile of sweepField.children)clearTimeout(tile.release);
+  sweepField.replaceChildren();
+  sweepCols=sweepRows=0;
+}
+function syncSweepField(){
+  const active=view==='play'&&isDopamine();
+  const shell=$('gameShell');
+  shell.dataset.sweep=String(active);
+  sweepField.hidden=!active;
+  if(!active){
+    if(sweepCols)clearSweepField();
+    return;
+  }
+  const rect=sweepField.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  const cols=clamp(Math.round(rect.width/74),2,24);
+  const rows=clamp(Math.round(rect.height/74),2,24);
+  if(cols===sweepCols&&rows===sweepRows)return;
+  clearSweepField();
+  sweepCols=cols;sweepRows=rows;
+  sweepField.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+  sweepField.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
+  const keys=caps();
+  for(let i=0;i<cols*rows;i++){
+    const key=keys[i%keys.length],tile=document.createElement('span');
+    tile.className='sweep-tile';
+    tile.setAttribute('aria-hidden','true');
+    tile.style.setProperty('--cap',key.color);
+    tile.style.setProperty('--led',key.led);
+    tile.style.setProperty('--support',key.support||'#b5c6bd');
+    tile.style.color=inkColor(key.color);
+    const face=document.createElement('span');
+    face.className='sweep-face';
+    setMarkPreview(face,key);
+    tile.append(face);
+    if(key.finish==='clear')tile.classList.add('sweep-clear');
+    sweepField.append(tile);
+  }
+}
+function sweepEnabled(){
+  return !sweepField.hidden&&view==='play'&&isDopamine()&&!dialog&&sweepCols>0;
+}
+function fireSweepTile(index){
+  const tile=sweepField.children[index];
+  if(!tile||!sweepEnabled())return;
+  const now=performance.now();
+  if(now-(tile.lastHit??-Infinity)<28)return;
+  tile.lastHit=now;
+  tile.classList.add('sweep-hit');
+  clearTimeout(tile.release);
+  tile.release=setTimeout(()=>tile.classList.remove('sweep-hit'),135);
+  playKeySound();
+}
+function sweepIndex(x,y,rect){
+  const col=Math.floor((x-rect.left)*sweepCols/rect.width);
+  const row=Math.floor((y-rect.top)*sweepRows/rect.height);
+  return col>=0&&col<sweepCols&&row>=0&&row<sweepRows?row*sweepCols+col:-1;
+}
+function sweepTo(pointer,x,y,rect){
+  const dx=x-pointer.x,dy=y-pointer.y;
+  // An event can skip several cells, so split the full segment at each grid border.
+  const cuts=[0,1];
+  for(const [delta,origin,edge,size,count] of [
+    [dx,pointer.x,rect.left,rect.width,sweepCols],[dy,pointer.y,rect.top,rect.height,sweepRows]
+  ]){
+    if(!delta)continue;
+    for(let i=0;i<=count;i++){
+      const fraction=(edge+size*i/count-origin)/delta;
+      if(fraction>0&&fraction<1)cuts.push(fraction);
+    }
+  }
+  cuts.sort((a,b)=>a-b);
+  const hit=index=>{
+    if(index===pointer.last)return;
+    pointer.last=index;
+    if(index>=0)fireSweepTile(index);
+  };
+  for(let i=1;i<cuts.length;i++){
+    if(cuts[i]-cuts[i-1]<1e-8)continue;
+    const t=(cuts[i-1]+cuts[i])/2;
+    hit(sweepIndex(pointer.x+dx*t,pointer.y+dy*t,rect));
+  }
+  hit(sweepIndex(x,y,rect));
+  pointer.x=x;pointer.y=y;
+}
+sweepField.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!sweepEnabled())return;
+  e.preventDefault();
+  const rect=sweepField.getBoundingClientRect();
+  const last=sweepIndex(e.clientX,e.clientY,rect);
+  sweepPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,last});
+  try{sweepField.setPointerCapture(e.pointerId);}catch{}
+  if(last>=0)fireSweepTile(last);
+});
+sweepField.addEventListener('pointermove',e=>{
+  const pointer=sweepPointers.get(e.pointerId);
+  if(!pointer||!sweepEnabled())return;
+  const rect=sweepField.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  for(const sample of e.getCoalescedEvents?.()||[])sweepTo(pointer,sample.clientX,sample.clientY,rect);
+  sweepTo(pointer,e.clientX,e.clientY,rect);
+});
+sweepField.addEventListener('pointerup',e=>{
+  const pointer=sweepPointers.get(e.pointerId);
+  sweepPointers.delete(e.pointerId);
+  if(!pointer||!sweepEnabled())return;
+  const rect=sweepField.getBoundingClientRect();
+  if(rect.width&&rect.height)sweepTo(pointer,e.clientX,e.clientY,rect);
+});
+for(const type of ['pointercancel','lostpointercapture']){
+  sweepField.addEventListener(type,e=>sweepPointers.delete(e.pointerId));
+}
+sweepField.addEventListener('contextmenu',e=>e.preventDefault());
+sweepField.addEventListener('keydown',e=>{
+  if(!sweepEnabled()||e.repeat||![' ','Enter'].includes(e.key))return;
+  e.preventDefault();fireSweepTile(Math.floor(sweepRows/2)*sweepCols+Math.floor(sweepCols/2));
+});
+
 const LAYOUTS={
   '1':{rows:1,cols:1,count:1,label:'1개'},
   '2':{rows:1,cols:2,count:2,label:'2개'},
@@ -796,10 +1025,12 @@ const COLOR_FIELDS=[
 ];
 const LEGENDS=['↑','→','✦','↵','★','☀','♥','♫','A','B','C','D','E','F','G','H'];
 const STORE='click-keyring-v1';
+const QUIZ_DECK='egg-jokes-36';
 const DOPAMINE_DURATION=10000,DOPAMINE_COOLDOWN=300000;
 let batchSelection=null;
-let selected=0,activeQuiz=null,answerState=null,repairTimer=0;
+let selected=0,activeQuiz=null,repairTimer=0;
 let noticeTimer=0,installPrompt=null,lastFocus=null;
+let installFromPause=false,installBusy=false,installedHere=false;
 let audioContext=null,keyBuffer=null,keyAudioMix=null,activeVoices=0;
 let view='home',dialog=null,resetGeneration=0;
 let dopamineUntil=0,dopamineTimer=0,savedView=null;
@@ -844,8 +1075,10 @@ function readState(load=true){
     sound:v.sound!==false,
     dopamineReadyAt:Number.isSafeInteger(v.dopamineReadyAt)
       ?clamp(v.dopamineReadyAt,0,Date.now()+DOPAMINE_COOLDOWN):0,
-    quizBag:Array.isArray(v.quizBag)?[...new Set(v.quizBag.filter(i=>Number.isInteger(i)&&i>=0&&i<QUESTIONS.length))]:[],
-    lastQuiz:Number.isInteger(v.lastQuiz)?v.lastQuiz:-1
+    quizDeck:QUIZ_DECK,
+    quizBag:v.quizDeck===QUIZ_DECK&&Array.isArray(v.quizBag)
+      ?[...new Set(v.quizBag.filter(i=>Number.isInteger(i)&&i>=0&&i<QUESTIONS.length))]:[],
+    lastQuiz:v.quizDeck===QUIZ_DECK&&Number.isInteger(v.lastQuiz)&&v.lastQuiz>=0&&v.lastQuiz<QUESTIONS.length?v.lastQuiz:-1
   };
 }
 let state=readState();
@@ -863,9 +1096,11 @@ function refreshDopamine(){
     dopamineUntil=0;
     if(savedView){({pitch,yaw,zoom}=savedView);savedView=null;}
     clearPlayInputs();
+    if(document.activeElement===sweepField&&view==='play'&&!dialog)canvas.focus({preventScroll:true});
     scheduleDraw();
   }
   const active=isDopamine();
+  syncSweepField();
   const cooldown=Math.max(0,state.dopamineReadyAt-Date.now());
   const control=$('dopamineBtn');
   control.disabled=active||cooldown>0;
@@ -888,7 +1123,8 @@ function startDopamine(){
   save();
   clearTimeout(repairTimer);repairTimer=0;
   clearPlayInputs();
-  refreshDopamine();scheduleDraw();
+  refreshDopamine();sweepField.focus({preventScroll:true});
+  scheduleDraw();
 }
 function setView(next){
   view=next;
@@ -912,7 +1148,7 @@ function resetGame(){
   else if(dialog)hideDialog(dialog);
   try{localStorage.removeItem(STORE);}catch{}
   state=readState(false);
-  selected=0;batchSelection=null;activeQuiz=null;answerState=null;taps.clear();pitch=PITCH;yaw=YAW;zoom=1;
+  selected=0;batchSelection=null;activeQuiz=null;taps.clear();pitch=PITCH;yaw=YAW;zoom=1;
   $('imageInput').value='';setArtMessage('');
   buildModel();syncEditor();soundUi();setView('home');save();
 }
@@ -1318,25 +1554,9 @@ function chooseQuiz(){
   }
   const id=state.quizBag.shift();
   state.lastQuiz=id;save();
-  const q=QUESTIONS[id];
-  activeQuiz={...q,choices:shuffled([q.correct,...q.other])};
-  answerState=null;renderQuiz();
-}
-function renderQuiz(){
-  const q=activeQuiz,feedback=$('quizFeedback');
-  $('quizCategory').textContent='수리 퀴즈 · '+q.category;
-  $('question').textContent=q.question;
-  $('answers').replaceChildren();
-  q.choices.forEach((choice,i)=>{
-    const b=button('',null,()=>answerQuiz(choice,b));
-    b.className='answer';
-    const num=document.createElement('span');num.className='choice-no';num.textContent=String(i+1);
-    const txt=document.createElement('span');txt.textContent=choice;
-    b.append(num,txt);$('answers').append(b);
-  });
-  feedback.className='quiz-feedback';feedback.textContent='';
-  $('quizNext').style.display='none';
-  $('quizClose').style.display='';
+  activeQuiz=QUESTIONS[id];
+  $('question').textContent=activeQuiz.question;
+  $('quizAnswer').textContent=activeQuiz.correct;
 }
 function showDialog(id){
   clearPlayInputs();
@@ -1357,29 +1577,15 @@ function openQuiz(){
   if(!activeQuiz)chooseQuiz();
   showDialog('quizOverlay');
 }
-function answerQuiz(choice,el){
-  if(answerState!==null||state.battery)return;
-  const ok=choice===activeQuiz.correct;
-  answerState=ok?'correct':'wrong';
-  for(const b of $('answers').children){
-    b.disabled=true;
-    if(b.lastChild.textContent===activeQuiz.correct)b.classList.add('correct');
-  }
-  if(!ok)el.classList.add('wrong');
-  const feedback=$('quizFeedback');
-  feedback.className='quiz-feedback show '+(ok?'good':'bad');
-  feedback.textContent=(ok?'정답! ':'오답. 정답: '+activeQuiz.correct+'. ')+activeQuiz.explanation;
-  $('quizNext').textContent=ok?'키링으로 돌아가기':'다음 문제';
-  $('quizNext').style.display='';
-  if(ok){
-    state.battery=200;save();labelBattery();
-    $('quizClose').style.display='none';
-  }
-  $('quizNext').focus();
-}
 function closeQuiz(){
-  hideDialog('quizOverlay');
-  if(state.battery){activeQuiz=null;answerState=null;status('배터리 수리 완료');canvas.focus({preventScroll:true});}
+  if(dialog==='quizOverlay')hideDialog('quizOverlay');
+}
+function chargeBattery(){
+  if(dialog!=='quizOverlay'||state.battery||!activeQuiz)return;
+  state.battery=200;
+  activeQuiz=null;
+  save();labelBattery();closeQuiz();
+  status('배터리 충전 완료');canvas.focus({preventScroll:true});
 }
 function zoomUi(){
   $('zoomOut').disabled=!render3D||zoom<=.7001;
@@ -1396,6 +1602,7 @@ function stopKeyDrag(){
   hovered=-1;
 }
 function clearPlayInputs(){
+  clearSweepPointers();
   const previous=[...contacts.values()];
   contacts.clear();
   for(const contact of previous){
@@ -1443,7 +1650,7 @@ function triggerChord(){
 }
 function pointerDown(e,target,fixedKey){
   const touch=e.pointerType==='touch';
-  if(e.button!==0||dialog||view==='home'||contacts.has(e.pointerId))return;
+  if(e.button!==0||dialog||view==='home'||lockRotation()||contacts.has(e.pointerId))return;
   if(contacts.size&&(!touch||[...contacts.values()].some(p=>!p.touch)))return;
   e.preventDefault();
   const x=e.clientX,y=e.clientY;
@@ -1511,28 +1718,65 @@ canvas.addEventListener('keydown',e=>{
   if(e.key==='Home'){pitch=PITCH;yaw=YAW;}
   scheduleDraw();
 });
+function standaloneMode(){
+  return !!(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone);
+}
+function updateInstallButtons(){
+  const installed=installedHere||standaloneMode();
+  $('homeInstall').textContent=installed?'앱 추가됨':'앱 추가하기';
+  $('homeInstall').disabled=installed;
+  $('installBtn').disabled=installed;
+}
 function setupInstall(){
-  const label=$('offlineState');
-  const secure=location.protocol==='https:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  updateInstallButtons();
   if(!IS_PWA){
     $('installBtn').hidden=true;
     return;
   }
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
+  window.addEventListener('appinstalled',()=>{
+    installedHere=true;installPrompt=null;updateInstallButtons();
+    if(view==='play')status('홈 화면에 설치되었습니다');
+  });
+  const label=$('offlineState');
+  const secure=location.protocol==='https:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   label.hidden=false;label.textContent='오프라인 준비 확인 중';
   if(!secure||!('serviceWorker' in navigator)){
     label.textContent='설치하려면 HTTPS 주소로 열어주세요';
     return;
   }
-  navigator.serviceWorker.register('./sw.js').then(()=>{
-    if(navigator.serviceWorker.controller){
-      label.textContent='오프라인 준비 완료';label.classList.add('ready');
-    }
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      label.textContent='오프라인 준비 완료';label.classList.add('ready');
-    });
-  }).catch(()=>{label.textContent='오프라인 준비 실패 · 새로고침 후 다시 확인';});
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
-  window.addEventListener('appinstalled',()=>{installPrompt=null;status('홈 화면에 설치되었습니다');});
+  const ready=()=>{
+    if(!navigator.serviceWorker.controller)return;
+    label.textContent='오프라인 준비 완료';label.classList.add('ready');
+  };
+  navigator.serviceWorker.addEventListener('controllerchange',ready);
+  navigator.serviceWorker.register('./sw.js').then(ready)
+    .catch(()=>{label.textContent='오프라인 준비 실패 · 새로고침 후 다시 확인';});
+}
+async function requestInstall(fromPause){
+  if(installBusy||installedHere||standaloneMode())return;
+  if(installPrompt){
+    const request=installPrompt;
+    installPrompt=null;installBusy=true;
+    try{
+      await request.prompt();
+      return;
+    }catch(error){
+      // Keep the manual installation path available if the browser drops the prompt.
+    }finally{installBusy=false;}
+  }
+  const ua=navigator.userAgent||'';
+  const apple=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const secure=location.protocol==='https:'||local;
+  $('installMessage').textContent=!IS_PWA||!secure
+    ?'홈 화면에 추가하려면 PWA ZIP을 HTTPS 웹 서버에 올리고, 휴대폰 브라우저에서 그 주소를 열어 주세요.'
+    :apple
+      ?'Safari에서 공유 버튼을 누른 뒤 ‘홈 화면에 추가’와 ‘추가’를 선택하세요.'
+      :'브라우저 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요.';
+  installFromPause=fromPause&&dialog==='pauseOverlay';
+  if(installFromPause)hideDialog('pauseOverlay');
+  if(!dialog)showDialog('installOverlay');
 }
 $('startBtn').onclick=()=>setView('play');
 $('pauseBtn').onclick=()=>{if(!dialog&&view==='play')showDialog('pauseOverlay');};
@@ -1545,28 +1789,16 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)clearPlayInputs();
   else refreshDopamine();
 });
-$('installBtn').onclick=async()=>{
-  hideDialog('pauseOverlay');
-  if(installPrompt){
-    const prompt=installPrompt;installPrompt=null;
-    try{await prompt.prompt();return;}catch{}
-  }
-  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  const device=navigator.userAgent;
-  $('installMessage').textContent=standalone?'이미 홈 화면에서 실행 중입니다.'
-    :location.protocol==='file:'?'PWA 폴더를 HTTPS 웹 서버에 올린 뒤 브라우저에서 주소를 열어주세요. 지금 열린 파일에서도 게임을 할 수 있습니다.'
-    :/iPhone|iPad|iPod/.test(device)||(/Macintosh/.test(device)&&navigator.maxTouchPoints>1)
-      ?'Safari에서 공유를 누르고 ‘홈 화면에 추가’를 선택하세요.'
-      :'브라우저 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요. 설치 메뉴가 없으면 HTTPS 주소인지 확인하세요.';
-  showDialog('installOverlay');
+$('homeInstall').onclick=()=>requestInstall(false);
+$('installBtn').onclick=()=>requestInstall(true);
+$('installClose').onclick=()=>{
+  hideDialog('installOverlay');
+  if(installFromPause)showDialog('pauseOverlay');
+  installFromPause=false;
 };
-$('installClose').onclick=()=>{hideDialog('installOverlay');showDialog('pauseOverlay');};
 $('repairFab').onclick=openQuiz;
 $('quizClose').onclick=closeQuiz;
-$('quizNext').onclick=()=>{
-  if(answerState==='correct')closeQuiz();
-  else if(answerState==='wrong'){chooseQuiz();$('answers').firstChild.focus();}
-};
+$('quizCharge').onclick=chargeBattery;
 document.addEventListener('keydown',e=>{
   const open=document.querySelector('.overlay.open');
   if(!open)return;
@@ -1658,7 +1890,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
   }catch{activateFallback();}
 });
 if(typeof ResizeObserver==='function')new ResizeObserver(scheduleDraw).observe(visual);
-window.addEventListener('resize',scheduleDraw);
+window.addEventListener('resize',()=>{syncSweepField();scheduleDraw();});
 initLayouts();for(const [id,prop,label,colors] of COLOR_FIELDS)initSwatches(id,prop,label,colors);
 buildModel();syncEditor();soundUi();refreshDopamine();setupInstall();
 

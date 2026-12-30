@@ -1,6 +1,6 @@
 'use strict';
 const CACHE_PREFIX='click-keyring-offline-';
-const CURRENT_CACHE=CACHE_PREFIX+'1.4.0';
+const CURRENT_CACHE=CACHE_PREFIX+'1.5.0';
 const files=['./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png',
   './icon-maskable-512.png','./apple-touch-icon.png'];
 const home=new URL('./index.html',self.registration.scope).href;
